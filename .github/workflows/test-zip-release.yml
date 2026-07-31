@@ -1,0 +1,68 @@
+name: Test partial reference ZIP
+
+on:
+  push:
+    branches:
+      - repository-dispatch-test
+
+permissions:
+  contents: read
+
+jobs:
+  create-reference-zip:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out pushed branch
+        uses: actions/checkout@v4
+
+      - name: Create dummy website build
+        run: |
+          mkdir -p dummy-site/reference/assets
+          mkdir -p dummy-site/examples
+          mkdir -p dummy-site/about
+          mkdir -p dummy-site/search
+
+          cat > dummy-site/reference/index.html <<'EOF'
+          <!doctype html>
+          <html>
+            <body>
+              <h1>Dummy p5.js Reference</h1>
+              <p>This was generated from a branch push.</p>
+            </body>
+          </html>
+          EOF
+
+          echo "reference styles" \
+            > dummy-site/reference/assets/reference.css
+
+          echo "example page" \
+            > dummy-site/examples/example.html
+
+          echo "about page" \
+            > dummy-site/about/index.html
+
+          echo "search index" \
+            > dummy-site/search/index.json
+
+      - name: Show dummy website files
+        run: find dummy-site -type f | sort
+
+      - name: Create reference-only ZIP
+        uses: thedoctor0/zip-release@0.7.6
+        with:
+          type: zip
+          directory: dummy-site
+          path: reference
+          filename: p5-reference-test.zip
+
+      - name: Inspect generated ZIP
+        run: |
+          ls -lh dummy-site/p5-reference-test.zip
+          unzip -l dummy-site/p5-reference-test.zip
+
+      - name: Upload ZIP as workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: p5-reference-test
+          path: dummy-site/p5-reference-test.zip

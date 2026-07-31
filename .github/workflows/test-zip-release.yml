@@ -3,7 +3,7 @@ name: Test partial reference ZIP
 on:
   push:
     branches:
-      - repository-dispatch-test
+      - workflows-testing
 
 permissions:
   contents: read

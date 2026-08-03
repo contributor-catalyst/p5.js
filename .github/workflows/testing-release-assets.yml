@@ -1,0 +1,79 @@
+name: Test offline reference release asset
+
+# Safe fork experiment.
+# Does not publish to npm or update the p5.js website repository.
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - release-asset-test
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    name: Release asset test
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@f43a0e5ff2bd294095638e18286ca9a3d1956744
+        with:
+          persist-credentials: false
+
+      - name: Create dummy release files
+        run: |
+          mkdir -p release
+          mkdir -p dummy-reference/assets
+
+          echo "Dummy p5.js file" > release/p5.js
+          echo "Dummy minified p5.js file" > release/p5.min.js
+          echo "Dummy ES module file" > release/p5.esm.js
+
+          cat > dummy-reference/index.html <<'EOF'
+          <!doctype html>
+          <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <title>Dummy p5.js Offline Reference</title>
+            </head>
+            <body>
+              <h1>Dummy Offline Reference</h1>
+              <p>This archive was generated during a release asset experiment.</p>
+            </body>
+          </html>
+          EOF
+
+          echo "Dummy reference data" \
+            > dummy-reference/assets/data.txt
+
+      - name: Create offline reference ZIP
+        run: |
+          zip -r release/p5-reference.zip dummy-reference
+
+      - name: Inspect release files
+        run: |
+          echo "Files that will be attached:"
+          ls -lh release
+
+          echo "ZIP contents:"
+          unzip -l release/p5-reference.zip
+
+          echo "ZIP checksum:"
+          shasum -a 256 release/p5-reference.zip
+
+      - name: Create test GitHub release
+        uses: softprops/action-gh-release@de2c0eb89ae2a093876385947365aca7b0e5f844
+        with:
+          tag_name: offline-reference-test-${{ github.run_number }}
+          name: Offline reference test ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          draft: true
+          prerelease: true
+          files: release/*
+          generate_release_notes: false
+          body: |
+            Safe test release created in a personal fork.
+            This experiment checks whether p5-reference.zip is included by release/*.
+          token: ${{ secrets.GITHUB_TOKEN }}

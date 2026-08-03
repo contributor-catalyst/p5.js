@@ -3,9 +3,6 @@ name: Test offline reference release asset
 # Safe fork experiment.
 # Does not publish to npm or update the p5.js website repository.
 
-permissions:
-  contents: write
-
 on:
   push:
     branches:
